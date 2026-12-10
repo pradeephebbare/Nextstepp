@@ -333,11 +333,47 @@ input[aria-invalid=true]{border-color:#FB8500}
 :focus-visible{outline-color:#219EBC}
 .menu{background:#fff;border-color:var(--bd);color:#023047}
 @media(max-width:980px){.sidebar{inset:0 auto 0 0;width:min(280px,86vw);height:100dvh;transform:translateX(-100%);overflow:hidden}.sidebar.open{transform:none}.main{width:100%;margin-left:0!important;margin-right:0!important}}
-@media(max-height:680px){.sidebar{padding:10px 12px}.brand{padding-bottom:8px}.nav-groups{margin-top:5px}.grp{display:none}.nav-primary{gap:0}.nav{height:max(18px,calc((100dvh - 118px)/16));font-size:12px;padding:0 8px}.nav-icon{font-size:14px}}
+@media(max-height:680px){.sidebar{padding:10px 12px}.brand{padding-bottom:8px}#nav{overflow:hidden}.nav-groups{margin-top:5px;overflow-y:auto}.grp{display:block;margin:6px 4px 2px;font-size:10px;line-height:1.2}.nav-primary{gap:0}.nav{height:max(17px,calc((100dvh - 180px)/16));font-size:12px;padding:0 8px}.nav-icon{font-size:14px}}
 @media(max-height:460px){.brand small{display:none}.brand{padding-bottom:5px}.nav{height:max(17px,calc((100dvh - 118px)/16));font-size:11px}}
 @media(max-height:380px){.nav{height:max(14px,calc((100dvh - 118px)/16));gap:5px;padding:0 6px;font-size:10px}.nav-icon{width:16px;flex-basis:16px;font-size:12px}.nav-groups,.nav-primary{gap:0}}
 .logo{overflow:hidden;background:none;box-shadow:none}
 .logo img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}
+.community-layout{display:grid;grid-template-columns:minmax(230px,.34fr) minmax(0,1fr);gap:16px;align-items:start}
+.community-sidebar{position:sticky;top:18px}
+.community-room{display:block;width:100%;text-align:left;padding:11px;border:1px solid var(--bd);border-radius:11px;background:var(--sf);color:var(--tx);margin:8px 0}
+.community-room:hover,.community-room.on{border-color:var(--pl);background:var(--soft)}
+.community-room b,.community-room span,.community-room small{display:block}
+.community-room span{margin-top:3px;font-size:12px;color:var(--mu)}
+.community-room small{margin-top:5px;font-size:11px;color:var(--mu)}
+.community-create{border-top:1px solid var(--bd);margin-top:16px;padding-top:14px}
+.community-room-head,.community-presence,.community-columns{display:flex;gap:12px}
+.community-room-head{justify-content:space-between;align-items:flex-start}
+.community-room-head h3{margin:3px 0 2px;font-size:22px}
+.community-room-head p{margin:0}
+.community-presence{flex-wrap:wrap;margin:14px 0;padding:10px;border-radius:11px;background:var(--soft)}
+.community-presence span{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.community-presence i{width:8px;height:8px;border-radius:50%;background:var(--gr);box-shadow:0 0 0 3px rgba(53,168,102,.14)}
+.community-study{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,.45fr);gap:12px;margin:14px 0;padding:14px;border:1px solid var(--bd);border-radius:12px;background:var(--soft)}
+.community-study h3{margin:0 0 8px}
+.community-timer{font-size:34px;font-weight:800;letter-spacing:.04em;color:#023047;font-variant-numeric:tabular-nums}
+.community-timer.running{color:#087f5b}
+.community-resources{display:grid;gap:8px;margin-top:8px}
+.community-resource{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;border:1px solid var(--bd);border-radius:9px;background:#fff}
+.community-resource a{font-weight:600;overflow-wrap:anywhere}
+.community-resource small{display:block;color:var(--mu)}
+.community-columns{display:grid;grid-template-columns:minmax(0,.9fr) minmax(280px,1.1fr)}
+.community-columns>div{min-width:0}
+.community-check{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;padding:8px;border-bottom:1px solid var(--bd);font-weight:400;color:var(--tx)}
+.community-check input{width:auto;margin-top:3px}
+.community-check small{grid-column:2;color:var(--mu)}
+.community-messages{height:310px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--soft);border-radius:12px}
+.community-message{max-width:88%;padding:8px 10px;border-radius:11px;background:#fff;box-shadow:0 2px 8px rgba(24,39,75,.05)}
+.community-message.mine{align-self:flex-end;background:#e6f7ee}
+.community-message b,.community-message span,.community-message small{display:block}
+.community-message span{margin:3px 0;overflow-wrap:anywhere}
+.community-message small{color:var(--mu)}
+.community-empty{min-height:300px;display:grid;place-content:center;text-align:center}
+@media(max-width:980px){.community-layout{grid-template-columns:1fr}.community-sidebar{position:static}.community-study,.community-columns{grid-template-columns:1fr}}
 </style></head><body>
 <div class="app"><aside class="sidebar" id="sb"><div class="brand" onclick="S.seen=0;render()"><div class="logo"><img src="/assets/nextstep-logo.png" alt=""></div><div class="brand-copy"><b>NextStep</b><small>Engineering Edition</small></div></div><nav id="nav" aria-label="Primary navigation"></nav></aside><div class="sidebar-backdrop" onclick="sb.classList.remove('open')" aria-hidden="true"></div>
 <main class="main"><div class="top"><div><div class="crumb" id="crumb"></div><h2 id="title"></h2></div><div style="display:flex;gap:8px;align-items:center"><button class="btn alt sm2" id="who" onclick="go('account')"></button><span class="pill" id="saved"></span><button class="menu" aria-label="Open navigation" aria-controls="sb" onclick="sb.classList.toggle('open')">☰</button></div></div><div id="view"></div></main></div>
@@ -813,12 +849,110 @@ XV.mentor=()=>{const c=CONS(),r=rnd(42),K=[];for(let i=0;i<14;i++){const sk={};S
  const av=SK.map(k=>[k,K.reduce((a,s)=>a+(s.sk[k]||0),0)/K.length]).sort((a,b)=>a[1]-b[1]),need=K.filter(s=>s.cp<30||s.last>=10);
  return`<div class="card"><h3>Consent and privacy</h3><p class="sm mu">Faculty see only what you choose to share. Everything below uses sample class data plus your data only if you opt in. Nothing leaves this browser in the prototype.</p><label style="font-weight:400;color:var(--tx)"><input type="checkbox" style="width:auto" ${c.on?'checked':''} onchange="consT('on')"> I agree to take part in mentor mode</label><label style="font-weight:400;color:var(--tx)"><input type="checkbox" style="width:auto" ${c.prog?'checked':''} ${c.on?'':'disabled'} onchange="consT('prog')"> Share my roadmap progress and skill levels</label><label style="font-weight:400;color:var(--tx)"><input type="checkbox" style="width:auto" ${c.sc?'checked':''} ${c.on?'':'disabled'} onchange="consT('sc')"> Share my test scores${c.sc?` (Apt ${S.sc.apt?.pct??'-'}%, Tech ${S.sc.tech?.pct??'-'}%)`:''}</label><div class="sm mu mt">Untick any box to withdraw immediately.</div></div>
 <div class="grid g2 mt"><div class="card"><h3>Class skill gaps (avg level, weakest first)</h3>${av.slice(0,8).map(([k,v])=>`<div class="sm">${k} <span class="mu">${v.toFixed(1)}/5</span></div>${bar(v*20)}`).join('')}</div><div class="card"><h3>Roadmap completion: ${Math.round(K.reduce((a,s)=>a+s.cp,0)/K.length)}% average</h3><h3 class="mt">May need support (${need.length})</h3>${need.map(s=>`<div class="sm">${esc(s.n)}: ${s.cp}% done${s.last>=10?', inactive '+(s.last>60?'a while':s.last+' days'):''}</div>`).join('')||'<div class="sm mu">Everyone is on track.</div>'}<div class="sm mu mt">Names are hidden unless a student opts in. Use this to offer help, not to rank students.</div></div></div>`};
-// ---- Community (local sample data)
-const CM=()=>{const c=X('cm');c.join=c.join||{};c.book=c.book||{};c.rev=c.rev||[];c.cmt=c.cmt||{};return c};
-window.cmT=(k,i)=>{CM()[k][i]=!CM()[k][i];save();render()};window.cmPost=()=>{const n=$('rn').value.trim();if(!n)return;CM().rev.push({n,l:$('rl').value,w:$('rw2').value});save();render()};window.cmC=(i,v)=>{CM().cmt[i]=v;save()};
-XV.community=()=>{const c=CM(),G=[['DSA daily practice',38],['Web dev builders',27],['AI/ML study circle',31],['Placement aptitude sprint',45],['Embedded & IoT lab',14]],O=['Tue 6 PM: Resume clinic (faculty mentor)','Thu 5 PM: Mock interview (senior engineer)','Sat 11 AM: Project review (alumni)'],A=[['ECE to Embedded Engineer','Built an ESP32 weather node in year 2, learned C and RTOS basics, joined a hardware internship in year 3.'],['CSE to Backend Developer','Solved DSA 4 days a week, built a URL shortener, practised mock interviews with seniors.'],['Mechanical to Data Analyst','Learned SQL and Python alongside coursework, published two dashboards, applied to analytics internships.']],P=[['Library Management System','Is my database design sensible?'],['Smart Home Dashboard','Does the UI make sense on mobile?']];
- return`<div class="banner"><span>Sample community for the prototype. Joins, bookings and reviews are saved only in this browser.</span></div><div class="grid g2"><div class="card"><h3>Study groups</h3>${G.map((g,i)=>`<div class="lt" style="padding:6px 0"><span>${g[0]} <span class="mu sm">${g[1]+(c.join[i]?1:0)} members</span></span><button class="btn ${c.join[i]?'alt':''} sm2" onclick="cmT('join',${i})">${c.join[i]?'Leave':'Join'}</button></div>`).join('')}</div><div class="card"><h3>Mentor office hours</h3>${O.map((o,i)=>`<div class="lt" style="padding:6px 0"><span class="sm">${o}</span><button class="btn ${c.book[i]?'alt':''} sm2" onclick="cmT('book',${i})">${c.book[i]?'Cancel':'Book'}</button></div>`).join('')}</div></div>
-<div class="grid g2 mt"><div class="card"><h3>Peer project reviews</h3>${P.map((p,i)=>`<div style="margin-bottom:10px"><b class="sm">${p[0]}</b><div class="sm mu">Asked: ${p[1]}</div><textarea style="min-height:50px" placeholder="Your constructive feedback" onchange="cmC(${i},this.value)">${esc(c.cmt[i])}</textarea></div>`).join('')}<h3 class="mt">Ask for a review</h3><label>Project</label><input id="rn"><label>Link</label><input id="rl"><label>What feedback do you want?</label><input id="rw2"><button class="btn mt" onclick="cmPost()">Post request</button>${c.rev.map(x=>`<div class="sm mt"><b>${esc(x.n)}</b> ${esc(x.w)}</div>`).join('')}</div><div class="card"><h3>Alumni career paths (illustrative examples)</h3>${A.map(a=>`<div style="margin-bottom:10px"><b class="sm">${a[0]}</b><div class="sm mu">${a[1]}</div></div>`).join('')}</div></div>`};
+// ---- Realtime community study rooms
+const COMMUNITY={rooms:[],room:null,presence:[],loading:false,loaded:false,error:'',connected:false,stream:null,timer:null,poll:null,roomId:null};
+function communitySuggestedTask(){const planned=(PL().t||[]).find(t=>!t.done);const next=nextTopic(goal());return planned?planned.t:(next?next.t:'Review one topic from my roadmap')}
+function communityStop(){if(COMMUNITY.stream){COMMUNITY.stream.close();COMMUNITY.stream=null}if(COMMUNITY.timer){clearInterval(COMMUNITY.timer);COMMUNITY.timer=null}if(COMMUNITY.poll){clearInterval(COMMUNITY.poll);COMMUNITY.poll=null}COMMUNITY.connected=false}
+function communityTimerSeconds(){const timer=COMMUNITY.room&&COMMUNITY.room.state&&COMMUNITY.room.state.timer;if(!timer)return 0;if(!timer.running)return Math.max(0,timer.remainingSeconds||0);return Math.max(0,Math.ceil((Date.parse(timer.endsAt)-Date.now())/1000))}
+function communityTimerTick(){
+ const el=$('community_timer_value');if(!el)return;
+ const seconds=communityTimerSeconds(),m=Math.floor(seconds/60),s=seconds%60;
+ el.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+}
+function communityStartTimer(){if(COMMUNITY.timer)return;COMMUNITY.timer=setInterval(communityTimerTick,1000);communityTimerTick()}
+function communityStartPolling(){
+ if(COMMUNITY.poll)return;
+ COMMUNITY.poll=setInterval(async()=>{
+  if(!COMMUNITY.roomId)return;
+  const r=await api('GET','/api/community/rooms/'+encodeURIComponent(COMMUNITY.roomId));
+  if(!r.ok)return;
+  const sameRoom=r.room.version===COMMUNITY.room.version;
+  const samePresence=JSON.stringify(r.presence||[])===JSON.stringify(COMMUNITY.presence||[]);
+  if(sameRoom&&samePresence)return;
+  COMMUNITY.room=r.room;COMMUNITY.presence=r.presence||[];render();
+ },3000);
+}
+async function communityLoad(){
+ if(COMMUNITY.loading||!AU.user)return;
+ COMMUNITY.loading=true;COMMUNITY.error='';
+ const r=await api('GET','/api/community/rooms');
+ COMMUNITY.loading=false;
+ if(!r.ok){COMMUNITY.error=r.error||'Could not load study rooms.';render();return}
+ COMMUNITY.rooms=r.rooms||[];COMMUNITY.loaded=true;
+ if(COMMUNITY.roomId)communityOpen(COMMUNITY.roomId);
+ render();
+}
+async function communityOpen(id){
+ if(!id)return;
+ COMMUNITY.roomId=id;COMMUNITY.error='';
+ const r=await api('GET','/api/community/rooms/'+encodeURIComponent(id));
+ if(!r.ok){COMMUNITY.error=r.error||'Could not open this room.';COMMUNITY.roomId=null;render();return}
+ COMMUNITY.room=r.room;COMMUNITY.presence=r.presence||[];
+ communityStop();
+ communityStartTimer();
+ communityStartPolling();
+ if(typeof EventSource==='function'){
+  const stream=new EventSource('/api/community/rooms/'+encodeURIComponent(id)+'/events?tab='+encodeURIComponent(tabId()));
+  COMMUNITY.stream=stream;
+  stream.addEventListener('open',()=>{COMMUNITY.connected=true;render()});
+  stream.addEventListener('error',()=>{COMMUNITY.connected=false;render()});
+  stream.onmessage=e=>{
+   try{
+    const event=JSON.parse(e.data);
+    if(event.type==='room'){COMMUNITY.room=event.room;COMMUNITY.presence=event.presence||[]}
+    else if(event.type==='presence')COMMUNITY.presence=event.presence||[];
+    else if(event.type==='deleted'){communityStop();COMMUNITY.roomId=null;COMMUNITY.room=null;COMMUNITY.presence=[];COMMUNITY.rooms=COMMUNITY.rooms.filter(r=>r.id!==event.roomId);COMMUNITY.error='This study room was deleted by its creator.'}
+    COMMUNITY.connected=true;render();
+   }catch(err){COMMUNITY.error='Live updates were interrupted.';render()}
+  };
+ }
+ render();
+}
+window.communityOpen=communityOpen;
+window.communityCreate=async()=>{
+ const title=$('community_title').value.trim(),task=$('community_task').value.trim();
+ if(title.length<2||task.length<2)return COMMUNITY.error='Add a room title and a task.';
+ const r=await api('POST','/api/community/rooms',{title,task});
+ if(!r.ok){COMMUNITY.error=r.error||'Could not create this room.';render();return}
+ COMMUNITY.rooms=[r.room,...COMMUNITY.rooms];await communityOpen(r.room.id);
+};
+window.communityAction=async(type,text='',itemId='')=>{
+ if(!COMMUNITY.roomId)return;
+ const r=await api('POST','/api/community/rooms/'+encodeURIComponent(COMMUNITY.roomId)+'/action',{type,text,id:itemId});
+ if(!r.ok){COMMUNITY.error=r.error||'Could not update this room.';render();return}
+ COMMUNITY.room=r.room;COMMUNITY.error='';render();
+};
+window.communitySend=()=>{const input=$('community_message');if(!input)return;const text=input.value.trim();if(text)communityAction('message',text);input.value=''};
+window.communityAddResource=()=>{
+ const title=$('community_resource_title').value.trim(),url=$('community_resource_url').value.trim();
+ if(!title||!url){COMMUNITY.error='Add both a resource title and URL.';render();return}
+ communityAction('add_resource',url,title);
+};
+window.communityTimerAction=mode=>{const duration=Number($('community_timer_duration')&&$('community_timer_duration').value)||1500;if(!COMMUNITY.roomId)return;api('POST','/api/community/rooms/'+encodeURIComponent(COMMUNITY.roomId)+'/action',{type:'timer',mode,durationSeconds:duration}).then(r=>{if(!r.ok){COMMUNITY.error=r.error||'Could not update the timer.';render();return}COMMUNITY.room=r.room;COMMUNITY.error='';render();communityTimerTick()})};
+window.communityLeave=()=>{communityStop();COMMUNITY.roomId=null;COMMUNITY.room=null;COMMUNITY.presence=[];render()};
+window.communityDelete=async()=>{
+ if(!COMMUNITY.room||!confirm('Delete this study room for everyone? This cannot be undone.'))return;
+ const r=await api('DELETE','/api/community/rooms/'+encodeURIComponent(COMMUNITY.room.id));
+ if(!r.ok){COMMUNITY.error=r.error||'Could not delete this room.';render();return}
+ communityStop();COMMUNITY.rooms=COMMUNITY.rooms.filter(item=>item.id!==COMMUNITY.room.id);COMMUNITY.roomId=null;COMMUNITY.room=null;COMMUNITY.presence=[];COMMUNITY.error='';render();
+};
+XV.community=()=>{
+ if(!AU.user)return gateV('Community','joining live study rooms requires an account so every participant can be identified');
+ if(!COMMUNITY.loaded&&!COMMUNITY.loading)communityLoad();
+ const room=COMMUNITY.room,state=room?(room.state||{}):{},checklist=state.checklist||[],messages=state.messages||[],resources=state.resources||[],timer=state.timer||{},task=communitySuggestedTask();
+ const timerSeconds=timer.running&&timer.endsAt?Math.max(0,Math.ceil((Date.parse(timer.endsAt)-Date.now())/1000)):Math.max(0,timer.remainingSeconds||0),timerMinutes=Math.floor(timerSeconds/60),timerRemainder=timerSeconds%60;
+ const roomList=COMMUNITY.rooms.map(r=>`<button class="community-room ${COMMUNITY.roomId===r.id?'on':''}" onclick="communityOpen('${r.id}')"><b>${esc(r.title)}</b><span>${esc(r.task)}</span><small>${esc(r.createdByName)} · ${new Date(r.updatedAt).toLocaleString()}</small></button>`).join('');
+ return`<div class="banner"><span><b>${COMMUNITY.connected?'Live connection active':'Connecting to live community...'}</b> Everyone in a room sees the same task, checklist, notes and messages in real time.</span><span class="pill">${COMMUNITY.presence.length} online</span></div>
+ ${COMMUNITY.error?`<div class="err" style="display:block">${esc(COMMUNITY.error)}</div>`:''}
+ <div class="community-layout"><div class="card community-sidebar"><h3>Study rooms</h3>${COMMUNITY.loading?'<p class="sm mu">Loading rooms...</p>':roomList||'<p class="sm mu">No rooms yet. Create the first one.</p>'}<div class="community-create"><h3>Create a room</h3><label for="community_title">Room name</label><input id="community_title" maxlength="100" placeholder="Example: DSA sprint"><label for="community_task">Specific task</label><input id="community_task" maxlength="240" value="${esc(task)}"><button class="btn mt" onclick="communityCreate()">Create live room</button></div></div>
+ ${room?`<div class="card community-room-main"><div class="community-room-head"><div><span class="eyebrow">Live study room</span><h3>${esc(room.title)}</h3><p class="mu">${esc(room.task)}</p></div><div class="row"><button class="btn alt sm2" onclick="communityLeave()">Leave room</button>${room.createdBy===AU.user.id?'<button class="btn red sm2" onclick="communityDelete()">Delete room</button>':''}</div></div>
+ <div class="community-presence">${COMMUNITY.presence.map(p=>`<span><i></i>${esc(p.name)}</span>`).join('')||'<span class="mu">You are the first person here</span>'}</div>
+ <div class="community-study"><div><h3>Shared focus</h3><label for="community_topic">What are we studying now?</label><input id="community_topic" maxlength="240" value="${esc(state.focusTopic||room.task)}" onchange="communityAction('topic',this.value)"><p class="sm mu">Everyone in this room sees the same topic and study timer.</p></div><div><h3>Study timer</h3><div id="community_timer_value" class="community-timer ${timer.running?'running':''}">${String(timerMinutes).padStart(2,'0')}:${String(timerRemainder).padStart(2,'0')}</div><div class="row"><select id="community_timer_duration" aria-label="Timer duration"><option value="1500" ${(timer.durationSeconds||1500)===1500?'selected':''}>25 min</option><option value="2700" ${timer.durationSeconds===2700?'selected':''}>45 min</option><option value="3600" ${timer.durationSeconds===3600?'selected':''}>60 min</option></select><button class="btn sm2" onclick="communityTimerAction('${timer.running?'pause':'start'}')">${timer.running?'Pause':'Start'}</button><button class="btn alt sm2" onclick="communityTimerAction('reset')">Reset</button></div>${timer.updatedBy?`<small class="mu">Last changed by ${esc(timer.updatedBy)}</small>`:''}</div></div>
+ <div class="community-columns"><div><h3>Shared checklist</h3>${checklist.map(item=>`<label class="community-check"><input type="checkbox" ${item.done?'checked':''} onchange="communityAction('check','',${JSON.stringify(item.id)})"><span>${esc(item.text)}</span>${item.done?`<small>Done by ${esc(item.doneBy||'a member')}</small>`:''}</label>`).join('')||'<p class="sm mu">Add the first step for this task.</p>'}<div class="row"><input id="community_check" maxlength="200" placeholder="Add a step..." onkeydown="if(event.key==='Enter'){communityAction('add_check',this.value);this.value=''}"><button class="btn sm2" onclick="communityAction('add_check',$('community_check').value);$('community_check').value=''">Add</button></div>
+ <h3 class="mt">Study resources</h3><div class="community-resources">${resources.map(resource=>`<div class="community-resource"><div><a href="${esc(resource.url)}" target="_blank" rel="noopener noreferrer">${esc(resource.title)}</a><small>Added by ${esc(resource.addedBy||'a member')}</small></div><button class="btn red sm2" onclick="communityAction('remove_resource','',${JSON.stringify(resource.id)})" aria-label="Remove ${esc(resource.title)}">Remove</button></div>`).join('')||'<p class="sm mu">Add a document, tutorial or practice link.</p>'}</div><div class="row"><input id="community_resource_title" maxlength="120" placeholder="Resource title"><input id="community_resource_url" maxlength="500" placeholder="https://..."><button class="btn sm2" onclick="communityAddResource()">Add</button></div>
+ <h3 class="mt">Shared notes</h3><textarea id="community_notes" maxlength="5000" onchange="communityAction('note',this.value)" placeholder="Capture ideas, links and answers...">${esc(state.notes||'')}</textarea></div>
+ <div><h3>Live discussion</h3><div class="community-messages">${messages.map(m=>`<div class="community-message ${m.userId===AU.user.id?'mine':''}"><b>${esc(m.name)}</b><span>${esc(m.text)}</span><small>${new Date(m.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</small></div>`).join('')||'<p class="sm mu">Start the conversation with your study partner.</p>'}</div><div class="chatbar"><textarea id="community_message" maxlength="500" placeholder="Share a question or update..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();communitySend()}"></textarea><button class="btn" onclick="communitySend()">Send</button></div></div></div></div>`:`<div class="card community-empty"><h3>Choose a room to study together</h3><p class="mu">Select a room on the left or create one for a specific roadmap, project or placement task. Participants are shown online as soon as they join.</p></div>`}
+ </div>`};
 // ---- Guidance: labelled, with learning resources
 const RES={Python:['Python Tutorial','https://docs.python.org/3/tutorial/'],JavaScript:['MDN JavaScript Guide','https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide'],'HTML/CSS':['MDN Learn Web Development','https://developer.mozilla.org/en-US/docs/Learn_web_development'],SQL:['SQLBolt','https://sqlbolt.com'],Git:['Pro Git book','https://git-scm.com/book'],React:['React Learn','https://react.dev/learn'],'Machine Learning':['scikit-learn User Guide','https://scikit-learn.org/stable/user_guide.html'],Linux:['Linux Journey','https://linuxjourney.com'],Security:['OWASP Top 10','https://owasp.org/www-project-top-ten/'],'C/C++':['learncpp.com','https://www.learncpp.com'],Electronics:['Arduino documentation','https://docs.arduino.cc']};
 {const q0=reply;reply=q=>{const a=q0(q),nt=nextTopic(goal()),g=gaps().find(x=>x.g>0),k=[nt&&nt.sk,g&&g.k].find(x=>x&&RES[x]),r=k&&RES[k];return a+(r?' Suggested resource: '+r[0]+' ('+r[1]+').':'')+' [Generated from your saved profile using simple rules. It is not a live AI model, so verify before acting.]'}}
@@ -831,11 +965,12 @@ function remSched(){clearTimeout(window._rt);const r=S.rem;if(!r||!r.on)return;c
 window.remOn=async()=>{if(!('Notification' in window))return alert('Notifications are not supported here');if(await Notification.requestPermission()!=='granted')return alert('Notification permission was not granted');S.rem={on:1,t:$('remt').value||'19:00'};save();remSched();alert('Daily reminder set for '+S.rem.t+'. It fires while this page is open.')};
 {const s0=sett;sett=()=>s0()+`<div class="card mt"><h3>Mobile, reminders and offline</h3><div class="sm mu">Install this page as an app once it is hosted over https. Your data already works offline because it lives in this browser.</div><div class="mt" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><button class="btn alt" onclick="pwaInst()">Install app</button><button class="btn alt" onclick="offRoad()">Download roadmap for offline</button><div><label>Daily reminder time</label><input id="remt" type="time" value="${esc((S.rem||{}).t||'19:00')}"></div><button class="btn" onclick="remOn()">Enable reminder</button></div></div>`}
 
-{const g0=window.go,d0=window.demo;window.go=v=>{if(v==='profile'&&!AU.user){AU.mode='login';AU.note='Create an account or log in before starting your profile.';v='account'}S.seen=1;g0(v)};window.demo=n=>{S.seen=1;d0(n)}}
+{const g0=window.go,d0=window.demo;window.go=v=>{if(v!=='community')communityStop();if(v==='profile'&&!AU.user){AU.mode='login';AU.note='Create an account or log in before starting your profile.';v='account'}S.seen=1;g0(v)};window.demo=n=>{S.seen=1;d0(n)}}
 
 // ===== Account: server-verified sessions (HttpOnly cookie) and cloud-synced progress =====
 // Passwords and sessions are handled by server.js. This file never stores passwords or session tokens.
 const UK='ep_users',GK=GUEST_KEY,AU={mode:'login',user:null,note:''},CH={cfg:undefined,busy:false,share:true},ML={name:80,email:254,code:12};
+const TAB_KEY='nextstep_tab_id',TAB_PREFIX='nextstep-tab:',tabId=()=>{let id='';try{id=window.name.startsWith(TAB_PREFIX)?window.name.slice(TAB_PREFIX.length):''}catch(e){}if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)){id=(crypto.randomUUID?crypto.randomUUID():[1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>{const n=Number(c);return(n^(crypto.getRandomValues(new Uint8Array(1))[0]&15>>n/4)).toString(16)});try{window.name=TAB_PREFIX+id}catch(e){}}try{sessionStorage.setItem(TAB_KEY,id)}catch(e){}return id};
 const LS={get:(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),nem=e=>String(e||'').trim().toLowerCase();
 // Only used to recognise accounts created by the OLD browser-only version (see migrateLegacy below).
@@ -844,7 +979,7 @@ const users=()=>LS.get(UK,[]),bad=(error,field)=>({ok:false,error,field});
 // One helper for every server call. Cookies are sent automatically; JS never sees the session token.
 async function api(method,path,body){
  try{
-  const r=await fetch(path,{method,credentials:'same-origin',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+  const r=await fetch(path,{method,credentials:'same-origin',headers:{'X-NextStep-Tab':tabId(),...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)});
   const d=await r.json().catch(()=>({}));
   if(r.ok)return{...d,ok:true,status:r.status};
   if(r.status===401&&AU.user)sessionExpired();
@@ -883,7 +1018,7 @@ async function pushState(){
  if(SY.dirty){SY.dirty=false;window.queueSync()}
 }
 window.queueSync=()=>{if(!AU.user||window._rk)return;clearTimeout(SY.t);SY.pending=true;SY.t=setTimeout(pushState,1200)};
-addEventListener('pagehide',()=>{if(SY.pending&&AU.user&&!window._rk){try{fetch('/api/state',{method:'PUT',keepalive:true,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({state:snapshot()})}).catch(()=>{})}catch(e){}}});
+addEventListener('pagehide',()=>{if(SY.pending&&AU.user&&!window._rk){try{fetch('/api/state',{method:'PUT',keepalive:true,credentials:'same-origin',headers:{'Content-Type':'application/json','X-NextStep-Tab':tabId()},body:JSON.stringify({state:snapshot()})}).catch(()=>{})}catch(e){}}});
 // Newest copy wins: if the server copy is newer it replaces the local one; if the local copy is newer (or the server is empty) it is uploaded.
 async function pullState(){
  const r=await api('GET','/api/state');
@@ -897,7 +1032,7 @@ async function pullState(){
 const vEmail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim()),vPw=p=>p.length>128?'Password must be at most 128 characters.':p.length<8?'Password must be at least 8 characters.':!/[A-Za-z]/.test(p)||!/\d/.test(p)?'Password must include at least one letter and one number.':'';
 const gv=k=>($('a_'+k)||{value:''}).value,aerr=(m,f)=>{const e=$('aerr');if(e){e.textContent=m;e.style.display=m?'block':'none'}document.querySelectorAll('#acard input').forEach(i=>i.removeAttribute('aria-invalid'));if(m&&f&&$('a_'+f)){$('a_'+f).setAttribute('aria-invalid','true');$('a_'+f).focus()}};
 async function enter(u,migrate){AU.user=u;KEY=GK+':'+u.id;if(migrate){S=freshAccountState();save();try{localStorage.removeItem(GK)}catch(e){}}else{load();await pullState()}await loadSkillAssessments();S.seen=1;S.view='account';AU.note=migrate?'Account created with a clean workspace.':'Logged in. Welcome back, '+u.name.split(' ')[0]+'.';save();render()}
-function leave(n){clearInterval(SKILL_TEST_TIMER);SKILL_TEST=null;AU.user=null;KEY=GK;ASSESSMENT_UI={attempt:null,result:null,answers:{},index:0,busy:false,error:'',saveState:'',timer:null,saveTimer:null};SKILL_ASSESSMENTS={levels:['Beginner','Basic','Intermediate','Advanced','Expert'],progress:{}};load();S.seen=1;S.view='account';AU.mode='login';AU.note=n;render()}
+function leave(n){clearInterval(SKILL_TEST_TIMER);SKILL_TEST=null;communityStop();COMMUNITY.roomId=null;COMMUNITY.room=null;COMMUNITY.presence=[];COMMUNITY.loaded=false;AU.user=null;KEY=GK;ASSESSMENT_UI={attempt:null,result:null,answers:{},index:0,busy:false,error:'',saveState:'',timer:null,saveTimer:null};SKILL_ASSESSMENTS={levels:['Beginner','Basic','Intermediate','Advanced','Expert'],progress:{}};load();S.seen=1;S.view='account';AU.mode='login';AU.note=n;render()}
 window.authMode=m=>{AU.mode=m;AU.note='';render()};
 window.logout=async()=>{stopLiveInterview();const k=KEY;let synced=true;clearTimeout(SY.t);if(AU.user&&!window._rk){const r=await api('PUT','/api/state',{state:snapshot()});synced=r.ok}await AuthAPI.logout();if(synced&&!window._rk){try{localStorage.removeItem(k)}catch(e){}}leave('You have been logged out.')};
 window.authSubmit=async ev=>{ev.preventDefault();const m=AU.mode,b=$('abtn'),f=(t,k)=>{b.disabled=false;b.textContent=lab;b.removeAttribute('aria-busy');aerr(t,k);return false},E=m==='reset'?AU.email:gv('email'),P=gv('pw');aerr('');const lab=b.textContent;b.textContent='Please wait...';b.setAttribute('aria-busy','true');b.disabled=true;
@@ -937,12 +1072,79 @@ const CHK=o=>{if(!o||typeof o!=='object'||Array.isArray(o)||!Object.keys(o).leng
 const cmsg=(t,ok)=>{const e=$('cmsg');if(e){e.textContent=t;e.className='sm '+(ok?'ok':'bad')}};
 window.saveComp=()=>{let o;try{o=JSON.parse($('compj').value)}catch(e){return cmsg('Invalid JSON: '+e.message)}const m=CHK(o);if(m)return cmsg(m);S.comp=o;save();cmsg('Configuration saved.',1)};
 window.fmtComp=()=>{try{$('compj').value=JSON.stringify(JSON.parse($('compj').value),null,2);cmsg('Formatted.',1)}catch(e){cmsg('Invalid JSON: '+e.message)}};
-window.resetComp=()=>{S.comp=null;save();render()};window.remOff=()=>{S.rem=null;clearTimeout(window._rt);save();render()};window.expData=()=>dl('nextstep-data.json',JSON.stringify(S,null,2),'application/json');
+window.resetComp=()=>{S.comp=null;save();render()};window.remOff=()=>{S.rem=null;clearTimeout(window._rt);save();render()};
+const reportEscape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reportLabel=s=>String(s).replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+function reportValue(value,key=''){
+ if(value===null||value===undefined)return'<span class="empty">Not recorded</span>';
+ if(typeof value==='boolean')return value?'Yes':'No';
+ if(typeof value==='number'){
+  if(/(at|date|time)$/i.test(key)&&value>1e12)return reportEscape(new Date(value).toLocaleString());
+  return reportEscape(value);
+ }
+ if(typeof value==='string')return`<div class="text">${reportEscape(value)||'<span class="empty">Blank</span>'}</div>`;
+ if(Array.isArray(value))return value.length?`<ol>${value.map(item=>`<li>${reportValue(item)}</li>`).join('')}</ol>`:'<span class="empty">None</span>';
+ if(typeof value==='object')return`<table>${Object.entries(value).map(([k,v])=>`<tr><th>${reportEscape(reportLabel(k))}</th><td>${reportValue(v,k)}</td></tr>`).join('')}</table>`;
+ return reportEscape(value);
+}
+const REPORT_SECTIONS=[
+ ['Student profile and career preferences',['p','int','prog','wk','work','pref','skills','strong','weak','soft','ps','comm','acad','goal']],
+ ['Roadmap and learning progress',['done','step','assessed','assessmentSkills','skillChecks','sc','savedAt']],
+ ['Projects and portfolio',['pj','port']],
+ ['Placement, applications and interviews',['co','apps','aptLevel','tab','interview','mock','tests']],
+ ['Resume and job matching',['rs','resume','rsOrig','rsVer','analysis']],
+ ['Planner and daily activity',['pl','ci','rem']],
+ ['AI assistant conversation',['chat']],
+ ['Preferences and app settings',['comp','seen','view','att']]
+];
+function reportSection(title,data){
+ if(!Object.keys(data).length)return'';
+ return`<section><h2>${reportEscape(title)}</h2><table>${Object.entries(data).map(([k,v])=>`<tr><th>${reportEscape(reportLabel(k))}</th><td>${reportValue(v,k)}</td></tr>`).join('')}</table></section>`;
+}
+window.expData=async()=>{
+ const win=window.open('','_blank');
+ if(!win){alert('Allow pop-ups for this site to create the printable report.');return}
+ win.document.write('<!doctype html><title>Preparing report…</title><p style="font:16px system-ui;padding:24px">Preparing your student report…</p>');
+ try{
+  let state=S,student=AU.user,attempts=[],exportedAt=new Date().toISOString();
+  if(AU.user){
+   clearTimeout(SY.t);
+   const synced=await api('PUT','/api/state',{state:snapshot()});
+   if(!synced.ok)throw new Error('Could not sync your latest student workspace: '+synced.error);
+   const exported=await api('GET','/api/data/export');
+   if(!exported.ok)throw new Error('Could not load your complete account data: '+exported.error);
+   state=exported.state||{};student=exported.student;attempts=exported.assessments||[];exportedAt=exported.exportedAt||exportedAt;
+  }
+  const grouped=[],used=new Set();
+  REPORT_SECTIONS.forEach(([title,keys])=>{const data={};keys.forEach(k=>{if(Object.prototype.hasOwnProperty.call(state,k)){data[k]=state[k];used.add(k)}});const section=reportSection(title,data);if(section)grouped.push(section)});
+  const other=Object.fromEntries(Object.entries(state).filter(([k])=>!used.has(k)));
+  if(Object.keys(other).length)grouped.push(reportSection('Other saved workspace data',other));
+  if(attempts.length)grouped.push(reportSection('Skill assessment attempts',{attempts}));
+  const studentData=student?{
+   name:student.name,email:student.email,accountType:student.role,memberSince:student.createdAt,
+   preferences:student.prefs,savedCareerPlans:student.plans
+  }:null;
+  const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NextStep Student Data Report</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5fa;color:#17233b;font:14px/1.55 Arial,sans-serif}.report{max-width:900px;margin:32px auto;padding:36px;background:#fff;box-shadow:0 10px 32px #10234418}
+header{border-bottom:4px solid #0e7490;padding-bottom:22px;margin-bottom:24px}header .brand{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#0e7490}h1{font-size:32px;line-height:1.15;margin:10px 0 6px;color:#102344}header p,.meta{color:#58677f;margin:4px 0}.actions{display:flex;gap:10px;margin:0 0 22px}.actions button{border:0;border-radius:8px;padding:10px 16px;background:#1e2a78;color:#fff;font-weight:700;cursor:pointer}.actions .alt{background:#e8eef8;color:#1e2a78}
+section{margin:24px 0;break-inside:auto}h2{font-size:18px;color:#1e2a78;border-bottom:1px solid #dce4ef;padding:0 0 8px;margin:0 0 12px;break-after:avoid}
+table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border-bottom:1px solid #e8edf4;padding:9px 10px;vertical-align:top;text-align:left;overflow-wrap:anywhere}th{width:27%;color:#52627c;font-size:12px;font-weight:700}td{color:#17233b}td table{margin:4px 0}td td,td th{padding:6px;border-bottom:1px solid #eef1f6}td th{width:30%;font-size:11px}ol{margin:0;padding-left:22px}li{padding:2px 0}.text{white-space:pre-wrap;overflow-wrap:anywhere}.empty{color:#8793a7;font-style:italic}.foot{margin-top:32px;border-top:1px solid #dce4ef;padding-top:12px;color:#68758a;font-size:11px}
+@media print{body{background:#fff;font-size:11pt}.report{max-width:none;margin:0;padding:0;box-shadow:none}.actions{display:none}header{break-after:avoid}h2{break-after:avoid}section{break-inside:auto}tr{break-inside:avoid}@page{size:auto;margin:16mm}}
+@media(max-width:640px){.report{padding:20px;margin:0}td,th{padding:7px}.actions{flex-wrap:wrap}}
+</style></head><body><main class="report"><header><div class="brand">NextStep · Engineering Career Planner</div><h1>Student Data Report</h1><p>A structured overview of the student's saved profile, learning progress, and activity.</p><div class="meta">Generated ${reportEscape(new Date(exportedAt).toLocaleString())}</div></header>
+<div class="actions"><button onclick="window.print()">Print / Save as PDF</button><button class="alt" onclick="window.close()">Close report</button></div>
+${studentData?reportSection('Account details',studentData):'<section><h2>Account details</h2><p>This report was created from data saved in this browser. Sign in to include account plans and server-saved assessment history.</p></section>'}
+${grouped.join('')||'<section><h2>Student workspace</h2><p>No student workspace data has been saved yet.</p></section>'}
+<div class="foot">This report contains personal student information. Store and share it carefully. Use the browser print dialog and choose “Save as PDF” to download a PDF copy.</div></main></body></html>`;
+  win.document.open();win.document.write(html);win.document.close();
+ }catch(e){win.close();alert(e.message||'Could not create the student data report.')}
+};
+window.expJson=()=>dl('nextstep-data.json',JSON.stringify(S,null,2),'application/json');
 sett=function(){const u=AU.user;return`<div class="set"><div class="card"><h3>Profile and demo data</h3><div class="sm mu">Edit your own profile or load a sample student to see every module change.</div><div class="row"><button class="btn" onclick="go('profile')">Edit my profile</button><button class="btn alt" onclick="go('careers')">Career match</button></div><div class="row">${Object.keys(DEMO).map(n=>`<button class="btn alt sm2" onclick="demo('${n}')">${n}</button>`).join('')}</div></div>
 <div class="card"><h3>Account</h3>${u?`<div class="sm"><b>${esc(u.name)}</b><br><span class="mu">${esc(u.email)}</span></div><div class="row"><button class="btn" onclick="go('account')">Manage account</button><button class="btn red" onclick="logout()">Log out</button></div>`:`<div class="sm mu">You are not signed in. Log in to keep progress under your name.</div><div class="row"><button class="btn" onclick="authMode('login');go('account')">Log in</button><button class="btn alt" onclick="authMode('signup');go('account')">Create account</button></div>`}</div>
 <div class="card wide"><h3>Company configuration (JSON)</h3><div class="sm mu">Controls the Placement Hub company categories. Each needs skills, tech, code, int (lists) and apt, proj (text).</div><label for="compj">Configuration editor</label><textarea id="compj" spellcheck="false">${esc(JSON.stringify(COMP(),null,2))}</textarea><div class="row"><button class="btn" onclick="saveComp()">Save configuration</button><button class="btn alt" onclick="fmtComp()">Format JSON</button><button class="btn alt" onclick="resetComp()">Restore defaults</button><span id="cmsg" class="sm" role="status"></span></div></div>
 <div class="card"><h3>Reminders and offline</h3><div class="sm mu">Reminders fire while this page is open.${(S.rem&&S.rem.on)?' Currently set for '+esc(S.rem.t)+'.':''}</div><div class="row"><div><label for="remt">Daily reminder time</label><input id="remt" type="time" value="${esc((S.rem||{}).t||'19:00')}"></div><button class="btn" onclick="remOn()">Enable reminder</button>${S.rem&&S.rem.on?'<button class="btn alt" onclick="remOff()">Turn off</button>':''}</div><div class="row"><button class="btn alt" onclick="pwaInst()">Install app</button><button class="btn alt" onclick="offRoad()">Download roadmap</button></div></div>
-<div class="card"><h3>Your data</h3><div class="sm mu">Everything is stored in this browser.</div><div class="row"><button class="btn alt" onclick="expData()">Export my data</button><button class="btn red" onclick="hardReset()">Erase all data</button></div></div></div>`};
+<div class="card"><h3>Your data</h3><div class="sm mu">Create a formatted student report. In the print dialog, choose “Save as PDF”. Signed-in exports include account details and all saved assessment attempts.</div><div class="row"><button class="btn alt" onclick="expData()">Export student report (PDF)</button><button class="btn alt" onclick="expJson()">Export raw JSON backup</button><button class="btn red" onclick="hardReset()">Erase all data</button></div></div></div>`};
 // ===== AI Career Assistant (calls /api/chat on the server; the key never reaches the browser) =====
 const md=t=>esc(t).replace(/```([\s\S]*?)```/g,'<pre>$1</pre>').replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/^[-*] (.*)$/gm,'• $1').replace(/\n/g,'<br>');
 let aiCtx=()=>{const id=goal(),c=C[id],rd=roadmap(),nt=nextTopic(id);return{branch:S.p.branch,year:S.p.year,cgpa:S.p.cgpa,interests:S.int,programmingInterests:S.prog,preferredWork:S.work,skillLevels0to5:S.skills,strongSubjects:S.strong,weakSubjects:S.weak,goalCareer:c.n,careerMatchPercent:(matches().find(x=>x.id===id)||{}).pct,topSkillGaps:gaps().filter(x=>x.g>0).slice(0,6).map(x=>x.k+' '+x.cur+'/'+x.r),roadmap:{done:rd.filter(x=>x.done).length,total:rd.length,nextTopic:nt&&nt.t},projects:projects().map(p=>p.t+': '+(S.pj[p.id]||'not started')),testScorePercent:Object.fromEntries(Object.entries(S.sc).map(([k,v])=>[k,v.pct])),targetCompanyType:S.co||null,applicationsTracked:(S.apps||[]).length}};
@@ -955,7 +1157,7 @@ window.retryAsk=i=>{const m=S.chat[i];S.chat.splice(i,1);const p=S.chat[i-1];if(
 window.ask=async q=>{const i=$('ci');q=(q||(i&&i.value)||'').trim();if(!q||CH.busy)return;if(i)i.value='';S.chat=(S.chat||[]).filter(m=>m.r!=='e');S.chat.push({r:'u',t:q,at:Date.now()});
  if(CH.cfg===false||!AU.user){S.chat.push({r:'a',t:(AU.user?'':'Log in to unlock the full AI assistant. ')+reply(q),at:Date.now()});save();return rc2()}
  CH.busy=true;save();rc2();
- try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:S.chat.slice(-16).map(m=>({role:m.r==='u'?'user':'assistant',content:m.t})),context:CH.share?aiCtx():null})});let d={};try{d=await r.json()}catch(e){}
+ try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','X-NextStep-Tab':tabId()},body:JSON.stringify({messages:S.chat.slice(-16).map(m=>({role:m.r==='u'?'user':'assistant',content:m.t})),context:CH.share?aiCtx():null})});let d={};try{d=await r.json()}catch(e){}
   if(r.status===503&&d.code==='no_key'){CH.cfg=false;S.chat.push({r:'a',t:reply(q),at:Date.now()})}
   else{if(!r.ok||!d.reply){if(r.status===401)sessionExpired();throw new Error(d.error||'The assistant could not answer (HTTP '+r.status+').')}S.chat.push({r:'a',t:d.reply,at:Date.now()})}}
  catch(e){if(e instanceof TypeError)CH.cfg=false;S.chat.push({r:'e',t:e instanceof TypeError?'Could not reach the assistant server. Run the app with npm start (see setup), or use ChatGPT.':e.message,q})}
@@ -1040,7 +1242,7 @@ aiCtx=()=>{const r=rmStat(),c=C[r.id],m=matches(),me=m.find(x=>x.id===r.id)||{};
 // ===== v6 UI: branch select, sidebar order, planner rescheduling, resume + job match =====
 window.setBranch=v=>{const n=BRANCHES().find(x=>x===v);if(!n)return;const cur=bk().n;if(n!==cur||S.p.branch!==n){S.pb=S.pb||{};S.pb[cur]={pref:S.pref,goal:S.goal};S.p.branch=n;const r=S.pb[n]||{},ok=elig().map(e=>e[0]);S.pref=ok.includes(r.pref)?r.pref:(ok.includes(S.pref)?S.pref:'');S.goal=ok.includes(r.goal)?r.goal:(ok.includes(S.goal)?S.goal:'');derive()}save();render()};
 nav=function(){const ic={dashboard:'⌂',profile:'◉',careers:'○',map:'⌘',gap:'◈',roadmap:'↗',assistant:'◐',planner:'◷',projects:'▣',placement:'✓',jobs:'▤',resume:'✎',community:'☺',mentor:'⚑',settings:'⚙',account:'☻'};
- const G=[['Main menu',['dashboard','profile','careers','map','gap','roadmap','planner','projects','assistant']],['Placement preparation',['placement','jobs','resume']],['Community & support',['community','mentor']],['Account',['account','settings']]];
+ const G=[['Main menu',['dashboard','profile','careers','map','gap','roadmap','planner','projects','assistant']],['Placement preparation',['placement','jobs','resume']],['Community & Mentor Mode',['community','mentor']],['Account & Settings',['account','settings']]];
  $('nav').innerHTML='<div class="nav-groups" style="padding-bottom:16px">'+G.map(([t,a])=>'<div class="grp">'+t+'</div><div class="nav-primary">'+a.map(k=>`<button class="nav ${S.view===k?'on':''}" onclick="go('${k}');sb.classList.remove('open')"><span class="nav-icon" aria-hidden="true">${ic[k]}</span><span class="nav-label">${V[k]}</span></button>`).join('')+'</div>').join('')+'</div>'};
 // ---- Weekly planner: real dates, reschedule 1-5 days
 let PLW=0;const PLR={open:false,n:2},now_=()=>ymd(new Date());
@@ -1336,7 +1538,7 @@ window.verifyExpertAssessment=async id=>{
 };
 addEventListener('pagehide',()=>{
  const a=ASSESSMENT_UI.attempt;if(!a||!AU.user)return;
- try{fetch(`/api/skills/assessments/attempt/${encodeURIComponent(a.id)}/answers`,{method:'PUT',keepalive:true,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({answers:ASSESSMENT_UI.answers})}).catch(()=>{})}catch(e){}
+ try{fetch(`/api/skills/assessments/attempt/${encodeURIComponent(a.id)}/answers`,{method:'PUT',keepalive:true,credentials:'same-origin',headers:{'Content-Type':'application/json','X-NextStep-Tab':tabId()},body:JSON.stringify({answers:ASSESSMENT_UI.answers})}).catch(()=>{})}catch(e){}
 });
 async function boot(){
   const u = await AuthAPI.session();

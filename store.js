@@ -18,12 +18,15 @@ const withDefaults = u => u && ({ prefs: { notify: false }, plans: [], sessionVe
 function fileStore(dir) {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const usersFile = path.join(dir, 'auth-users.json'), stateFile = path.join(dir, 'local-state.json');
+  const communityRoomsFile = path.join(dir, 'community-rooms.json');
   const assessmentsFile = path.join(dir, 'skill-assessments.json');
   // A corrupt file throws instead of silently returning [] so a later write can never wipe real accounts.
   const read = (f, d) => { try { const v = JSON.parse(fs.readFileSync(f, 'utf8')); return v == null ? d : v; } catch (e) { if (e.code === 'ENOENT') return d; throw e; } };
   const write = (f, v) => { const t = f + '.tmp'; fs.writeFileSync(t, JSON.stringify(v, null, 2), { mode: 0o600 }); fs.renameSync(t, f); };
   const users = () => { const v = read(usersFile, []); return Array.isArray(v) ? v : []; };
   const assessmentData = () => { const v = read(assessmentsFile, { questions: [], attempts: [], settings: {} }); return { questions: Array.isArray(v.questions) ? v.questions : [], attempts: Array.isArray(v.attempts) ? v.attempts : [], settings: v.settings && typeof v.settings === 'object' ? v.settings : {} }; };
+  const communityRooms = () => { const v = read(communityRoomsFile, []); return Array.isArray(v) ? v : []; };
+  const saveCommunityRooms = rooms => write(communityRoomsFile, rooms);
   const saveAssessmentData = data => write(assessmentsFile, data);
   const sameId = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
   return {
@@ -36,6 +39,21 @@ function fileStore(dir) {
     async deleteUser(id) { write(usersFile, users().filter(u => u.id !== id)); const s = read(stateFile, {}); delete s[id]; write(stateFile, s); },
     async getState(id) { return read(stateFile, {})[id] || null; },
     async putState(id, state) { const s = read(stateFile, {}), updatedAt = new Date().toISOString(); s[id] = { state, updatedAt }; write(stateFile, s); return updatedAt; },
+    async listCommunityRooms(limit = 50) {
+      return communityRooms().sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)).slice(0, limit);
+    },
+    async getCommunityRoom(id) { return communityRooms().find(room => room.id === id) || null; },
+    async createCommunityRoom(room) { const rooms = communityRooms(); rooms.push(room); saveCommunityRooms(rooms); return room; },
+    async putCommunityRoom(id, room) {
+      const rooms = communityRooms(), index = rooms.findIndex(item => item.id === id);
+      if (index < 0) return null;
+      rooms[index] = room; saveCommunityRooms(rooms); return room;
+    },
+    async deleteCommunityRoom(id) {
+      const rooms = communityRooms(), next = rooms.filter(room => room.id !== id);
+      if (next.length === rooms.length) return false;
+      saveCommunityRooms(next); return true;
+    },
     async ensureAssessmentBank() {
       const data = assessmentData(), known = new Map(data.questions.map((q, i) => [q.id, i]));
       for (const q of allQuestions()) {
@@ -187,6 +205,15 @@ function supabaseStore(url, key) {
     practical_validated_at: a.practicalValidatedAt || null
   });
   const needUuid = id => { if (!UUID.test(String(id))) throw new Error('Invalid assessment id'); return id; };
+  const communityFromRow = r => r && ({
+    id: r.id, title: r.title, task: r.task, createdBy: r.created_by, createdByName: r.created_by_name,
+    createdAt: r.created_at, updatedAt: r.updated_at, version: r.version, state: r.state || {}
+  });
+  const communityToRow = room => ({
+    id: room.id, title: room.title, task: room.task, created_by: room.createdBy,
+    created_by_name: room.createdByName, state: room.state, version: room.version,
+    created_at: room.createdAt, updated_at: room.updatedAt
+  });
   const filterSkill = skill => skill ? '&skill_id=eq.' + encodeURIComponent(skill) : '';
   return {
     kind: 'supabase',
@@ -221,6 +248,26 @@ function supabaseStore(url, key) {
       const updatedAt = new Date().toISOString();
       await rq('POST', '/student_state?on_conflict=user_id', { user_id: needId(id), state, updated_at: updatedAt }, 'resolution=merge-duplicates,return=minimal');
       return updatedAt;
+    },
+    async listCommunityRooms(limit = 50) {
+      const rows = await rq('GET', '/community_rooms?select=*&order=updated_at.desc&limit=' + limit);
+      return Array.isArray(rows) ? rows.map(communityFromRow) : [];
+    },
+    async getCommunityRoom(id) {
+      const rows = await rq('GET', '/community_rooms?select=*&limit=1&id=eq.' + needUuid(id));
+      return Array.isArray(rows) && rows[0] ? communityFromRow(rows[0]) : null;
+    },
+    async createCommunityRoom(room) {
+      const rows = await rq('POST', '/community_rooms', communityToRow(room), 'return=representation');
+      return Array.isArray(rows) && rows[0] ? communityFromRow(rows[0]) : room;
+    },
+    async putCommunityRoom(id, room) {
+      const rows = await rq('PATCH', '/community_rooms?id=eq.' + needUuid(id), communityToRow(room), 'return=representation');
+      return Array.isArray(rows) && rows[0] ? communityFromRow(rows[0]) : null;
+    },
+    async deleteCommunityRoom(id) {
+      await rq('DELETE', '/community_rooms?id=eq.' + needUuid(id));
+      return true;
     },
     async ensureAssessmentBank() {
       const questions = allQuestions();

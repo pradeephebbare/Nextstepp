@@ -13,6 +13,7 @@ The app is a lightweight, single-page frontend served by a dependency-free Node.
 - Placement preparation for aptitude, coding, and mock interviews.
 - A live mock-interview room with a local webcam preview, AI-spoken questions, and voice or typed answers.
 - An ATS-friendly resume builder and career guidance.
+- Realtime community study rooms with online presence, shared focus topics, synchronized study timers, resources, task checklists, notes, and discussion.
 - Account registration and sign-in with email and password.
 - An AI career assistant powered by Groq when a server-side API key is configured.
 - Local development storage or Supabase-backed production storage.
@@ -27,7 +28,7 @@ The app is a lightweight, single-page frontend served by a dependency-free Node.
 | `server.js` | Node server (no npm packages): login, sessions, rate limits, progress API, Groq AI proxy |
 | `store.js` | Storage layer: Supabase (production) or local JSON files (development only) |
 | `loadenv.js` | Reads `.env` (handles Windows quirks) and ignores example placeholders |
-| `supabase/migrations/001_init1.sql` through `006_twenty_mark_assessments.sql` | Create the tables, security rules and permissions |
+| `supabase/migrations/001_init1.sql` through `007_community_rooms.sql` | Create the tables, security rules and permissions |
 | `scripts/check-supabase.js` | Checks your real Supabase connection |
 | `scripts/migrate-users.js` | Copies old `auth-users.json` accounts into Supabase |
 | `tests/` | Automated tests |
@@ -60,7 +61,7 @@ Open http://localhost:3000. There is nothing to `npm install` (no dependencies);
 
 ## 2. Set up Supabase (needed for hosting)
 1. Create a project at supabase.com.
-2. Dashboard -> **SQL Editor** -> run the SQL files in `supabase/migrations` in numeric order. The current files are `001_init1.sql`, `002_service2_role_grants.sql`, `003_google_oauth.sql`, `004_skill3_assessments.sql`, `005_ten4_question_assessments.sql`, and `006_twenty_mark_assessments.sql`. Run only the migrations required by the features you enable; do not rerun an older schema over a newer one.
+2. Dashboard -> **SQL Editor** -> run the SQL files in `supabase/migrations` in numeric order. The current files are `001_init1.sql`, `002_service2_role_grants.sql`, `003_google_oauth.sql`, `004_skill3_assessments.sql`, `005_ten4_question_assessments.sql`, `006_twenty_mark_assessments.sql`, and `007_community_rooms.sql`. Run only the migrations required by the features you enable; do not rerun an older schema over a newer one.
 3. Dashboard -> **Project Settings -> API**: put the **Project URL** in `.env` as `SUPABASE_URL` (just `https://xxxx.supabase.co`) and that same project's **secret / service_role** key as `SUPABASE_SERVICE_ROLE_KEY`. Never put this key in `index.html`, GitHub or screenshots. Set both, or neither: one without the other stops the server on purpose. The app has no browser Supabase client, so it does not need a publishable key; browser requests go to the app's same-origin server API.
 4. Check the real connection:
    ```bash
@@ -80,6 +81,10 @@ For a new Supabase deployment, run the migration files in numeric order. For an 
 Email/password registration and login are handled by the Node server, not by a browser Supabase Auth client. With Supabase configured, account rows and scrypt password hashes are stored in the project's `public.app_users` table; the server verifies passwords and issues an HttpOnly session cookie. The browser does not store passwords or session tokens. `localStorage` remains a progress cache and is used only to migrate accounts created by the old browser-only version after the student proves the password. `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` must come from the same project. The server validates legacy service-role JWT project and role claims before use. `npm run check:supabase` checks the live database connection without printing key values.
 
 Each account's profile, roadmap progress, saved plans, and assessment history are stored against that account's server-side user ID. Browser progress caches are also keyed by account ID. Newly created accounts start with a clean workspace and empty profile values; guest progress is not copied into an account, and any old shared guest cache is cleared when an unauthenticated page opens. On login, that account's server data is restored.
+
+Each browser tab has its own tab-scoped HttpOnly session cookie, so two tabs in the same browser can stay logged into different accounts at the same time. The session token remains server-only; the tab identifier is sent with same-origin API requests and realtime room connections.
+
+Settings can export a formatted student report for printing or saving as PDF, plus a separate raw JSON workspace backup. Signed-in reports include the account profile, saved workspace, and all stored assessment attempts.
 
 Profile setup requires an account. Guests who try to open the profile builder are sent to the login or signup screen.
 
@@ -134,7 +139,12 @@ Set on the host: `NODE_ENV=production`, `TRUST_PROXY=1`, `SESSION_SECRET`, `SUPA
 | `POST /api/auth/logout` | no | Ends the session on the server and clears the cookie |
 | `POST /api/auth/profile`, `/password` | yes | Update name/preferences/plans; change password |
 | `DELETE /api/auth/account` | yes | Delete account and its progress |
+| `GET /api/data/export` | yes | Export the signed-in student's workspace and assessment attempts |
 | `GET`/`PUT /api/state` | yes | Load / save the student's roadmap and progress |
+| `GET /api/community/rooms`, `POST /api/community/rooms` | yes | List or create a shared study room |
+| `GET /api/community/rooms/:id`, `DELETE /api/community/rooms/:id` | yes | Open a room or delete it as its creator |
+| `GET /api/community/rooms/:id/events` | yes | Receive realtime room, presence, and deletion updates |
+| `POST /api/community/rooms/:id/action` | yes | Update shared study topics, timers, resources, checklists, notes, and chat |
 | `GET /api/skills/assessments` | yes | Assessment progress, unlocked level, and history |
 | `GET /api/skills/check/questions?skill=:skill` | yes | Load ten practice questions for a skill in the student's profile |
 | `POST /api/skills/assessments/start` | yes | Start or resume the current unlocked level |

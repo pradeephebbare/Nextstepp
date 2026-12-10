@@ -101,6 +101,26 @@ test('login works with the right password and the session is verified by the ser
   assert.equal((await new Client(S.base).req('GET', '/api/auth/me')).json.user, null, 'no cookie = no user');
 });
 
+test('two tabs can keep separate logged-in accounts at the same time', async () => {
+  const a = new Client(S.base), b = new Client(S.base);
+  await signup(a, 18, PW, 'Tab Alice');
+  await signup(b, 19, PW, 'Tab Bob');
+  const tabA = '11111111-1111-4111-8111-111111111111', tabB = '22222222-2222-4222-8222-222222222222';
+  const loginA = await a.req('POST', '/api/auth/login', { email: EM(18), password: PW }, { 'X-NextStep-Tab': tabA });
+  const loginB = await b.req('POST', '/api/auth/login', { email: EM(19), password: PW }, { 'X-NextStep-Tab': tabB });
+  assert.equal(loginA.status, 200);
+  assert.equal(loginB.status, 200);
+  assert.match(loginA.setCookie, new RegExp('ep_sid_' + tabA + '='));
+  assert.match(loginB.setCookie, new RegExp('ep_sid_' + tabB + '='));
+
+  const meA = await a.req('GET', '/api/auth/me', undefined, { 'X-NextStep-Tab': tabA });
+  const meB = await b.req('GET', '/api/auth/me', undefined, { 'X-NextStep-Tab': tabB });
+  assert.equal(meA.json.user.email, EM(18));
+  assert.equal(meB.json.user.email, EM(19));
+  assert.equal((await a.req('POST', '/api/auth/logout', {}, { 'X-NextStep-Tab': tabA })).status, 200);
+  assert.equal((await b.req('GET', '/api/auth/me', undefined, { 'X-NextStep-Tab': tabB })).json.user.email, EM(19));
+});
+
 test('forged, tampered or expired cookies are rejected', async () => {
   const c = new Client(S.base); await signup(c, 6);
   const good = c.cookie; assert.equal((await c.req('GET', '/api/state')).status, 200);
@@ -137,8 +157,26 @@ test('profile updates are validated', async () => {
 
 test('student data is isolated, while self-ratings remain distinct from verified skill levels', async () => {
   const a = new Client(S.base), b = new Client(S.base); await signup(a, 9); await signup(b, 10);
+  assert.equal((await new Client(S.base).req('GET', '/api/data/export')).status, 401, 'data export requires authentication');
   assert.equal((await a.req('GET', '/api/state')).json.state, null);
   assert.equal((await a.req('PUT', '/api/state', { state: { p: { name: 'Alice' }, skills: { Python: 4 }, assessmentSkills: ['Python'], savedAt: 5 } })).status, 200);
+  const exportA = await a.req('GET', '/api/data/export');
+  assert.equal(exportA.status, 200);
+  assert.equal(exportA.json.student.email, EM(9));
+  assert.equal(exportA.json.state.p.name, 'Alice');
+  assert.deepEqual(exportA.json.assessments, []);
+  const started = await a.req('POST', '/api/skills/assessments/start', { skill: 'Python' });
+  assert.equal(started.status, 201);
+  const activeExport = await a.req('GET', '/api/data/export');
+  assert.equal(activeExport.json.assessments.length, 1);
+  assert.equal(activeExport.json.assessments[0].id, started.json.attempt.id);
+  assert.equal('correctAnswer' in activeExport.json.assessments[0].questionSet[0], false, 'active assessment answers stay hidden');
+  assert.equal((await a.req('POST', `/api/skills/assessments/attempt/${started.json.attempt.id}/submit`, { answers: {} })).status, 200);
+  const completedExport = await a.req('GET', '/api/data/export');
+  assert.equal(completedExport.json.assessments[0].submittedAt != null, true);
+  assert.equal('correctAnswer' in completedExport.json.assessments[0].questionSet[0], true, 'completed assessments include their answer review');
+  const exportB = await b.req('GET', '/api/data/export');
+  assert.deepEqual(exportB.json.assessments, [], 'student B cannot export student A assessments');
   assert.equal((await a.req('GET', '/api/state')).json.state.skills.Python, 4, 'an unverified self-rating remains editable');
   assert.equal((await b.req('GET', '/api/state')).json.state, null, 'user B must not see user A data');
   await b.req('PUT', '/api/state', { state: { p: { name: 'Bob' } } });
@@ -153,6 +191,112 @@ test('student data is isolated, while self-ratings remain distinct from verified
   assert.equal((await a.req('PUT', '/api/state', { state: { big: 'x'.repeat(700000) } })).status, 413, 'size limit');
   let deep = {}; let cur = deep; for (let i = 0; i < 30; i++) { cur.n = {}; cur = cur.n; }
   assert.equal((await a.req('PUT', '/api/state', { state: deep })).status, 400, 'depth limit');
+});
+
+test('community rooms persist shared task work and broadcast live presence and updates', async () => {
+  const a = new Client(S.base), b = new Client(S.base);
+  await signup(a, 16, PW, 'Community Alice');
+  await signup(b, 17, PW, 'Community Bob');
+  assert.equal((await new Client(S.base).req('GET', '/api/community/rooms')).status, 401);
+
+  const created = await a.req('POST', '/api/community/rooms', { title: 'DSA sprint', task: 'Solve binary search problems' });
+  assert.equal(created.status, 201);
+  const roomId = created.json.room.id;
+  assert.equal(created.json.room.state.messages.length, 0);
+  assert.equal((await b.req('GET', '/api/community/rooms')).json.rooms[0].id, roomId);
+
+  const openStream = async (client) => {
+    const controller = new AbortController();
+    const stream = await fetch(S.base + '/api/community/rooms/' + roomId + '/events', {
+      headers: { Cookie: client.cookie }, signal: controller.signal
+    });
+    assert.equal(stream.status, 200);
+    assert.match(stream.headers.get('content-type'), /^text\/event-stream/);
+    const reader = stream.body.getReader(), decoder = new TextDecoder();
+    let buffer = '';
+    const readEvent = async () => {
+      for (;;) {
+        const boundary = buffer.indexOf('\n\n');
+        if (boundary >= 0) {
+          const event = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          const data = event.split('\n').find(line => line.startsWith('data: '));
+          if (data) return JSON.parse(data.slice(6));
+        }
+        const chunk = await reader.read();
+        if (chunk.done) throw new Error('community stream closed');
+        buffer += decoder.decode(chunk.value, { stream: true });
+      }
+    };
+    return { controller, reader, readEvent };
+  };
+  const aliceStream = await openStream(a);
+  const initial = await aliceStream.readEvent();
+  assert.equal(initial.room.id, roomId);
+  assert.equal(initial.presence[0].name, 'Community Alice');
+  const bobStream = await openStream(b);
+  const bobInitial = await bobStream.readEvent();
+  assert.deepEqual(bobInitial.presence.map(peer => peer.name), ['Community Alice', 'Community Bob']);
+
+  const added = await b.req('POST', '/api/community/rooms/' + roomId + '/action', { type: 'add_check', text: 'Review lower-bound pattern' });
+  assert.equal(added.status, 200);
+  const message = await b.req('POST', '/api/community/rooms/' + roomId + '/action', { type: 'message', text: 'I will start with two problems.' });
+  assert.equal(message.status, 200);
+  let update;
+  for (;;) {
+    const event = await aliceStream.readEvent();
+    if (event.type === 'room' && event.room.state.messages.length) { update = event; break; }
+  }
+  assert.equal(update.room.state.checklist[0].text, 'Review lower-bound pattern');
+  assert.equal(update.room.state.messages[0].text, 'I will start with two problems.');
+  assert.equal(update.presence.length, 2);
+  let bobUpdate;
+  for (;;) {
+    const event = await bobStream.readEvent();
+    if (event.type === 'room' && event.room.state.messages.length) { bobUpdate = event; break; }
+  }
+  assert.equal(bobUpdate.room.state.messages[0].text, 'I will start with two problems.');
+  assert.equal(bobUpdate.presence.length, 2);
+
+  const note = await a.req('POST', '/api/community/rooms/' + roomId + '/action', { type: 'note', text: 'Use first and last index carefully.' });
+  assert.equal(note.status, 200);
+  assert.equal((await a.req('GET', '/api/community/rooms/' + roomId)).json.room.state.notes, 'Use first and last index carefully.');
+
+  const topic = await a.req('POST', '/api/community/rooms/' + roomId + '/action', { type: 'topic', text: 'Binary search boundary cases' });
+  assert.equal(topic.status, 200);
+  const resource = await b.req('POST', '/api/community/rooms/' + roomId + '/action', { type: 'add_resource', title: 'Binary search guide', text: 'https://example.test/binary-search' });
+  assert.equal(resource.status, 200);
+  const timer = await a.req('POST', '/api/community/rooms/' + roomId + '/action', { type: 'timer', mode: 'start', durationSeconds: 1500 });
+  assert.equal(timer.status, 200);
+  assert.equal(timer.json.room.state.timer.running, true);
+  assert.equal(timer.json.room.state.timer.durationSeconds, 1500);
+  assert.equal(timer.json.room.state.resources[0].title, 'Binary search guide');
+  assert.equal(timer.json.room.state.focusTopic, 'Binary search boundary cases');
+  assert.equal((await b.req('POST', '/api/community/rooms/' + roomId + '/action', { type: 'add_resource', title: 'Bad link', text: 'javascript:alert(1)' })).status, 400);
+
+  let studyUpdate;
+  for (;;) {
+    const event = await aliceStream.readEvent();
+    if (event.type === 'room' && event.room.state.timer.running && event.room.state.resources.length) { studyUpdate = event; break; }
+  }
+  assert.equal(studyUpdate.room.state.focusTopic, 'Binary search boundary cases');
+  assert.equal(studyUpdate.room.state.resources[0].url, 'https://example.test/binary-search');
+
+  assert.equal((await b.req('DELETE', '/api/community/rooms/' + roomId)).status, 403);
+  assert.equal((await a.req('DELETE', '/api/community/rooms/' + roomId)).status, 200);
+  assert.equal((await b.req('GET', '/api/community/rooms/' + roomId)).status, 404);
+  let deleted;
+  for (;;) {
+    const event = await bobStream.readEvent();
+    if (event.type === 'deleted') { deleted = event; break; }
+  }
+  assert.equal(deleted.roomId, roomId);
+
+  assert.equal((await b.req('POST', '/api/community/rooms/' + roomId + '/action', { type: 'message', text: '   ' })).status, 404);
+  aliceStream.controller.abort();
+  bobStream.controller.abort();
+  await aliceStream.reader.cancel().catch(() => {});
+  await bobStream.reader.cancel().catch(() => {});
 });
 
 test('changing the password signs out other devices but keeps this one', async () => {
@@ -207,10 +351,10 @@ test('password reset locks the code after 5 wrong guesses', async () => {
 });
 
 test('deleting the account removes the user and their progress', async () => {
-  const c = new Client(S.base); await signup(c, 16); await c.req('PUT', '/api/state', { state: { a: 1 } });
+  const c = new Client(S.base); await signup(c, 20); await c.req('PUT', '/api/state', { state: { a: 1 } });
   assert.equal((await c.req('DELETE', '/api/auth/account')).status, 200);
   assert.equal((await c.req('GET', '/api/state')).status, 401);
-  assert.equal((await new Client(S.base).req('POST', '/api/auth/login', { email: EM(16), password: PW })).status, 401);
+  assert.equal((await new Client(S.base).req('POST', '/api/auth/login', { email: EM(20), password: PW })).status, 401);
   assert.ok(!fs.readFileSync(path.join(S.dir, 'local-state.json'), 'utf8').includes('"a": 1'));
 });
 
@@ -223,7 +367,7 @@ test('server logs contain no emails, passwords, hashes or secrets', async () => 
 });
 
 test('chat: needs login, refuses without an API key, hides internals', async () => {
-  const c = new Client(S.base); await signup(c, 17);
+  const c = new Client(S.base); await signup(c, 21);
   const r = await c.req('POST', '/api/chat', { messages: [{ role: 'user', content: 'hello' }] });
   assert.equal(r.status, 503); assert.equal(r.json.code, 'no_key'); assert.ok(!/GROQ/.test(r.text));
 });

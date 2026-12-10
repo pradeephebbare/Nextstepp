@@ -5,6 +5,7 @@
 # Private user data (the old local account store and local-dev data)
 auth-users.json
 auth-users.json.tmp
+community-rooms.json
 local-state.json
 local-state.json.tmp
 skill-assessments.json

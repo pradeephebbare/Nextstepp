@@ -72,6 +72,8 @@ else { store = fileStore(env.DATA_DIR || __dirname); console.warn('[startup] Usi
 
 // ---------- small helpers ----------
 const SESSION_MS = 7 * 864e5, COOKIE = 'ep_sid';
+const TAB_HEADER = 'x-nextstep-tab';
+const TAB_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ipOf = req => (TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || 'unknown';
 const isSecure = req => PROD || !!req.socket.encrypted || (TRUST_PROXY && req.headers['x-forwarded-proto'] === 'https');
 const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex').slice(0, 32);
@@ -138,10 +140,17 @@ function readToken(tok) {
   try { const v = JSON.parse(Buffer.from(p, 'base64url').toString('utf8')); return v && v.e > Date.now() && UUID.test(v.u) ? v : null; } catch (e) { return null; }
 }
 const cookieOf = (req, name) => { for (const part of String(req.headers.cookie || '').split(';')) { const i = part.indexOf('='); if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim(); } return null; };
-const sessionCookie = (req, user) => COOKIE + '=' + makeToken(user) + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + SESSION_MS / 1000 + (isSecure(req) ? '; Secure' : '');
-const clearCookie = req => COOKIE + '=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + (isSecure(req) ? '; Secure' : '');
+const tabIdOf = req => {
+  const header = String(req.headers[TAB_HEADER] || '').trim();
+  if (TAB_ID_RE.test(header)) return header;
+  const query = new URL(req.url, 'http://localhost').searchParams.get('tab');
+  return query && TAB_ID_RE.test(query) ? query : '';
+};
+const sessionCookieName = req => COOKIE + (tabIdOf(req) ? '_' + tabIdOf(req) : '');
+const sessionCookie = (req, user) => sessionCookieName(req) + '=' + makeToken(user) + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + SESSION_MS / 1000 + (isSecure(req) ? '; Secure' : '');
+const clearCookie = req => sessionCookieName(req) + '=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + (isSecure(req) ? '; Secure' : '');
 async function currentUser(req) {
-  const t = readToken(cookieOf(req, COOKIE)); if (!t) return null;
+  const t = readToken(cookieOf(req, sessionCookieName(req))); if (!t) return null;
   const user = await store.findUserById(t.u);
   return user && (user.sessionVersion || 0) === t.v ? user : null; // changing the password bumps sessionVersion and signs out other devices
 }
@@ -225,6 +234,62 @@ const profileAssessmentSkills = state => {
   if (!state || !Array.isArray(state.assessmentSkills)) return [];
   return [...new Set(state.assessmentSkills.filter(skill => str(skill, 120) && skill.trim()).slice(0, 200))];
 };
+const communityRoomLocks = new Map();
+const communitySubscribers = new Map();
+const communityPresence = new Map();
+const cleanCommunityText = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
+const communityPublicRoom = room => ({
+  id: room.id, title: room.title, task: room.task, createdBy: room.createdBy,
+  createdByName: room.createdByName, createdAt: room.createdAt, updatedAt: room.updatedAt,
+  version: room.version, state: room.state
+});
+const communityPresenceFor = id => [...(communityPresence.get(id) || new Map()).values()]
+  .sort((a, b) => a.name.localeCompare(b.name))
+  .map(p => ({ id: p.userId, name: p.name, joinedAt: p.joinedAt }));
+const communityTimerRemaining = timer => {
+  if (!timer || !timer.running) return Math.max(0, Number(timer && timer.remainingSeconds) || 0);
+  return Math.max(0, Math.ceil((Date.parse(timer.endsAt) - Date.now()) / 1000));
+};
+const communityBroadcast = (roomId, event) => {
+  const payload = 'data: ' + JSON.stringify(event) + '\n\n';
+  for (const res of communitySubscribers.get(roomId) || []) {
+    try { res.write(payload); } catch (e) { /* the close handler removes stale clients */ }
+  }
+};
+const communityRoomSnapshot = room => ({ type: 'room', room: communityPublicRoom(room), presence: communityPresenceFor(room.id) });
+async function mutateCommunityRoom(id, change) {
+  const previous = communityRoomLocks.get(id) || Promise.resolve();
+  let release;
+  const current = new Promise(resolve => { release = resolve; });
+  const tail = previous.then(() => current);
+  communityRoomLocks.set(id, tail);
+  await previous;
+  try {
+    const room = await store.getCommunityRoom(id);
+    if (!room) throw new HttpError(404, 'Study room not found.');
+    const next = change(room);
+    next.version = (room.version || 0) + 1;
+    next.updatedAt = new Date().toISOString();
+    const saved = await store.putCommunityRoom(id, next);
+    if (!saved) throw new HttpError(404, 'Study room not found.');
+    communityBroadcast(id, communityRoomSnapshot(saved));
+    return saved;
+  } finally {
+    release();
+    if (communityRoomLocks.get(id) === tail) communityRoomLocks.delete(id);
+  }
+}
+setInterval(() => {
+  const cutoff = Date.now() - 45000;
+  for (const [roomId, peers] of communityPresence) {
+    let changed = false;
+    for (const [connectionId, peer] of peers) {
+      if (peer.lastSeen < cutoff) { peers.delete(connectionId); changed = true; }
+    }
+    if (changed) communityBroadcast(roomId, { type: 'presence', presence: communityPresenceFor(roomId) });
+    if (!peers.size) communityPresence.delete(roomId);
+  }
+}, 15000).unref();
 const syncVerifiedSkillState = async (userId, state) => {
   const attempts = await store.listAssessmentAttempts(userId);
   const input = state && state.skills && typeof state.skills === 'object' && !Array.isArray(state.skills) ? state.skills : {};
@@ -454,6 +519,35 @@ async function route(req, res, url) {
 
   if (M === 'GET' && url === '/api/auth/me') return send(req, res, 200, { ok: true, user: user ? publicUser(user) : null }, user ? {} : { 'Set-Cookie': clearCookie(req) });
 
+  if (M === 'GET' && url === '/api/data/export') {
+    needUser();
+    const [profile, attempts] = await Promise.all([
+      store.getState(user.id),
+      store.listAssessmentAttempts(user.id)
+    ]);
+    return send(req, res, 200, {
+      ok: true,
+      exportedAt: new Date().toISOString(),
+      student: publicUser(user),
+      state: profile && profile.state || null,
+      assessments: attempts.map(attempt => ({
+        id: attempt.id,
+        skill: attempt.skill,
+        level: attempt.level,
+        startedAt: attempt.startedAt,
+        submittedAt: attempt.submittedAt,
+        timeTakenSeconds: attempt.timeTakenSeconds,
+        score: attempt.score,
+        passed: attempt.passed,
+        verifiedLevel: attempt.verifiedLevel,
+        practicalValidatedAt: attempt.practicalValidatedAt || null,
+        answers: attempt.answers || {},
+        questionSet: attempt.questionSet.map(question => publicAssessmentQuestion(question, !!attempt.submittedAt)),
+        roadmap: attempt.roadmap || {}
+      }))
+    });
+  }
+
   if (M === 'POST' && url === '/api/auth/profile') {
     needUser(); const data = await readJson(req), patch = {};
     if ('name' in data) { const n = cleanName(data.name); if (n.length < 2 || n.length > 80) throw new HttpError(400, 'Enter your full name (2 to 80 characters).', 'name'); patch.name = n; }
@@ -654,6 +748,154 @@ async function route(req, res, url) {
     needUser(); const s = await store.getState(user.id);
     const state = s ? await syncVerifiedSkillState(user.id, s.state) : null;
     return send(req, res, 200, { ok: true, state, updatedAt: s ? s.updatedAt : null });
+  }
+  if (M === 'GET' && url === '/api/community/rooms') {
+    needUser();
+    const rooms = await store.listCommunityRooms(50);
+    return send(req, res, 200, { ok: true, rooms: rooms.map(communityPublicRoom) });
+  }
+  if (M === 'POST' && url === '/api/community/rooms') {
+    const owner = needUser();
+    const data = await readJson(req, 2e4);
+    const title = cleanCommunityText(data.title, 100), task = cleanCommunityText(data.task, 240);
+    if (title.length < 2 || task.length < 2) throw new HttpError(400, 'Add a room title and a task to study.');
+    const room = {
+      id: crypto.randomUUID(), title, task, createdBy: owner.id, createdByName: owner.name,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), version: 0,
+      state: {
+        checklist: [], messages: [], notes: '', focusTopic: task,
+        timer: { durationSeconds: 25 * 60, remainingSeconds: 25 * 60, running: false, endsAt: null, updatedBy: null },
+        resources: []
+      }
+    };
+    await store.createCommunityRoom(room);
+    return send(req, res, 201, { ok: true, room: communityPublicRoom(room) });
+  }
+  if (M === 'GET' && url.startsWith('/api/community/rooms/') && url.endsWith('/events')) {
+    const viewer = needUser();
+    const id = url.slice('/api/community/rooms/'.length, -'/events'.length);
+    if (!UUID.test(id)) throw new HttpError(400, 'Invalid room id.');
+    const room = await store.getCommunityRoom(id);
+    if (!room) throw new HttpError(404, 'Study room not found.');
+    res.writeHead(200, headersFor(req, {
+      'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive', 'X-Accel-Buffering': 'no'
+    }));
+    const connectionId = crypto.randomUUID();
+    const peers = communityPresence.get(id) || new Map();
+    peers.set(connectionId, { userId: viewer.id, name: viewer.name, joinedAt: new Date().toISOString(), lastSeen: Date.now() });
+    communityPresence.set(id, peers);
+    const subscribers = communitySubscribers.get(id) || new Set();
+    subscribers.add(res);
+    communitySubscribers.set(id, subscribers);
+    res.write('retry: 3000\n');
+    res.write('data: ' + JSON.stringify(communityRoomSnapshot(room)) + '\n\n');
+    communityBroadcast(id, { type: 'presence', presence: communityPresenceFor(id) });
+    const heartbeat = setInterval(() => {
+      const peer = peers.get(connectionId);
+      if (peer) peer.lastSeen = Date.now();
+      try { res.write(': heartbeat\n\n'); } catch (e) { clearInterval(heartbeat); }
+    }, 15000);
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      peers.delete(connectionId);
+      subscribers.delete(res);
+      if (!peers.size) communityPresence.delete(id);
+      if (!subscribers.size) communitySubscribers.delete(id);
+      communityBroadcast(id, { type: 'presence', presence: communityPresenceFor(id) });
+    });
+    return;
+  }
+  if (M === 'GET' && url.startsWith('/api/community/rooms/')) {
+    needUser();
+    const id = url.slice('/api/community/rooms/'.length);
+    if (!UUID.test(id)) throw new HttpError(400, 'Invalid room id.');
+    const room = await store.getCommunityRoom(id);
+    if (!room) throw new HttpError(404, 'Study room not found.');
+    return send(req, res, 200, { ok: true, room: communityPublicRoom(room), presence: communityPresenceFor(id) });
+  }
+  if (M === 'DELETE' && url.startsWith('/api/community/rooms/')) {
+    const owner = needUser();
+    const id = url.slice('/api/community/rooms/'.length);
+    if (!UUID.test(id)) throw new HttpError(400, 'Invalid room id.');
+    const room = await store.getCommunityRoom(id);
+    if (!room) throw new HttpError(404, 'Study room not found.');
+    if (room.createdBy !== owner.id) throw new HttpError(403, 'Only the room creator can delete this room.');
+    if (!await store.deleteCommunityRoom(id)) throw new HttpError(404, 'Study room not found.');
+    communityBroadcast(id, { type: 'deleted', roomId: id });
+    for (const res of communitySubscribers.get(id) || []) {
+      try { res.end(); } catch (e) { /* the close handler removes stale clients */ }
+    }
+    communitySubscribers.delete(id);
+    communityPresence.delete(id);
+    return send(req, res, 200, { ok: true });
+  }
+  if (M === 'POST' && url.startsWith('/api/community/rooms/') && url.endsWith('/action')) {
+    const actor = needUser();
+    const id = url.slice('/api/community/rooms/'.length, -'/action'.length);
+    if (!UUID.test(id)) throw new HttpError(400, 'Invalid room id.');
+    const data = await readJson(req, 2e4);
+    const room = await mutateCommunityRoom(id, current => {
+      const state = current.state || {};
+      const checklist = Array.isArray(state.checklist) ? state.checklist.slice(-100) : [];
+      const messages = Array.isArray(state.messages) ? state.messages.slice(-100) : [];
+      const resources = Array.isArray(state.resources) ? state.resources.slice(-30) : [];
+      const timer = state.timer && typeof state.timer === 'object' ? state.timer : {};
+      const next = { ...current, state: { ...state, checklist, messages, resources } };
+      if (data.type === 'message') {
+        const text = cleanCommunityText(data.text, 500);
+        if (!text) throw new HttpError(400, 'Write a message first.');
+        next.state.messages = [...messages, { id: crypto.randomUUID(), userId: actor.id, name: actor.name, text, at: new Date().toISOString() }];
+      } else if (data.type === 'note') {
+        next.state.notes = cleanCommunityText(data.text, 5000);
+      } else if (data.type === 'topic') {
+        const focusTopic = cleanCommunityText(data.text, 240);
+        if (!focusTopic) throw new HttpError(400, 'Add a topic for this study session.');
+        next.state.focusTopic = focusTopic;
+      } else if (data.type === 'timer') {
+        const mode = data.mode;
+        const durationSeconds = Number.isInteger(data.durationSeconds) ? Math.max(60, Math.min(3600, data.durationSeconds)) : 25 * 60;
+        const remaining = communityTimerRemaining(timer);
+        if (mode === 'start') {
+          const startRemaining = remaining || durationSeconds;
+          next.state.timer = {
+            durationSeconds, remainingSeconds: startRemaining, running: true,
+            endsAt: new Date(Date.now() + startRemaining * 1000).toISOString(), updatedBy: actor.name
+          };
+        } else if (mode === 'pause') {
+          next.state.timer = { ...timer, durationSeconds, remainingSeconds: remaining, running: false, endsAt: null, updatedBy: actor.name };
+        } else if (mode === 'reset') {
+          next.state.timer = { durationSeconds, remainingSeconds: durationSeconds, running: false, endsAt: null, updatedBy: actor.name };
+        } else throw new HttpError(400, 'Unsupported timer action.');
+      } else if (data.type === 'add_resource') {
+        const title = cleanCommunityText(data.title || data.id, 120), rawUrl = cleanCommunityText(data.text || data.url, 500);
+        let url;
+        try { url = new URL(rawUrl); } catch (e) { throw new HttpError(400, 'Add a valid study resource URL.'); }
+        if (!['http:', 'https:'].includes(url.protocol)) throw new HttpError(400, 'Study resource URLs must use HTTP or HTTPS.');
+        if (!title) throw new HttpError(400, 'Add a title for this study resource.');
+        next.state.resources = [...resources, { id: crypto.randomUUID(), title, url: url.toString(), addedBy: actor.name }];
+      } else if (data.type === 'remove_resource') {
+        if (!str(data.id, 36)) throw new HttpError(400, 'Invalid study resource.');
+        const resource = resources.find(entry => entry.id === data.id);
+        if (!resource) throw new HttpError(404, 'Study resource not found.');
+        next.state.resources = resources.filter(entry => entry.id !== data.id);
+      } else if (data.type === 'add_check') {
+        const text = cleanCommunityText(data.text, 200);
+        if (!text) throw new HttpError(400, 'Write a checklist item first.');
+        next.state.checklist = [...checklist, { id: crypto.randomUUID(), text, done: false, doneBy: null }];
+      } else if (data.type === 'check') {
+        if (!str(data.id, 36)) throw new HttpError(400, 'Invalid checklist item.');
+        const item = checklist.find(entry => entry.id === data.id);
+        if (!item) throw new HttpError(404, 'Checklist item not found.');
+        item.done = !item.done;
+        item.doneBy = item.done ? actor.name : null;
+        next.state.checklist = checklist;
+      } else {
+        throw new HttpError(400, 'Unsupported room action.');
+      }
+      return next;
+    });
+    return send(req, res, 200, { ok: true, room: communityPublicRoom(room) });
   }
   if (M === 'PUT' && url === '/api/state') {
     needUser(); const w = hit('state:' + user.id, 60, 6e4); if (w) return tooMany(req, res, w);
