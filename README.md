@@ -126,6 +126,16 @@ The Google client secret, access token, and session token never reach frontend J
 ## 5. Deploy
 Set on the host: `NODE_ENV=production`, `TRUST_PROXY=1`, `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GROQ_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URL` (optional: `RESEND_API_KEY` + `MAIL_FROM` for reset emails). Start command `npm start`. In production the server refuses to start without a strong `SESSION_SECRET` and Supabase, sends only `Secure` cookies, and redirects HTTP to HTTPS (the `/api/health` path is exempt for platform health checks).
 
+### Vercel
+The repository includes `vercel.json` and `api/index.js`, which expose the existing Node server as a Vercel serverless function. Link the repository to Vercel, then add the production environment variables listed above in **Vercel → Project → Settings → Environment Variables**. Set `GOOGLE_CALLBACK_URL` to the deployed callback, such as `https://your-project.vercel.app/api/auth/google/callback`.
+
+Deploy with:
+```bash
+npx vercel --prod
+```
+
+The production health check is `GET /api/health`. Keep the Supabase service-role key server-only; never add it to `index.html`, a public variable, or a committed `.env` file.
+
 ## 6. API endpoints
 | Method and path | Needs login | Purpose |
 |---|---|---|
